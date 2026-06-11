@@ -3,20 +3,26 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Sigmaleads API - Lead generation and management
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: leads
+    description: Lead management operations
+  - name: scrape
+    description: Scraping operations
+  - name: stats
+    description: Statistics and analytics
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +30,174 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /leads:
+    get:
+      operationId: getLeads
+      tags: [leads]
+      summary: List leads with optional filters
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [new, contacted, replied, converted, optout]
+        - name: city
+          in: query
+          schema:
+            type: string
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: minPainScore
+          in: query
+          schema:
+            type: integer
+        - name: country
+          in: query
+          schema:
+            type: string
+        - name: hasWebsite
+          in: query
+          schema:
+            type: boolean
+        - name: hasPhone
+          in: query
+          schema:
+            type: boolean
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: List of leads
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeadsResponse"
+
+  /leads/{id}/status:
+    patch:
+      operationId: updateLeadStatus
+      tags: [leads]
+      summary: Update lead status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LeadStatusUpdate"
+      responses:
+        "200":
+          description: Updated lead
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Lead"
+        "404":
+          description: Lead not found
+
+  /leads/{id}/blacklist:
+    post:
+      operationId: blacklistLead
+      tags: [leads]
+      summary: Add lead to blacklist
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BlacklistInput"
+      responses:
+        "200":
+          description: Lead blacklisted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Lead"
+
+  /stats:
+    get:
+      operationId: getStats
+      tags: [stats]
+      summary: Get lead statistics
+      responses:
+        "200":
+          description: Stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Stats"
+
+  /cities:
+    get:
+      operationId: getCities
+      tags: [stats]
+      summary: Get list of cities with lead counts
+      responses:
+        "200":
+          description: Cities with counts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CityCount"
+
+  /countries:
+    get:
+      operationId: getCountries
+      tags: [stats]
+      summary: Get list of countries with lead counts
+      responses:
+        "200":
+          description: Countries with counts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CountryCount"
+
+  /scrape:
+    post:
+      operationId: scrapeCity
+      tags: [scrape]
+      summary: Scrape leads for a city using Overpass API
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScrapeInput"
+      responses:
+        "200":
+          description: Scrape result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScrapeResult"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +208,164 @@ components:
       required:
         - status
 
+    Lead:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        phone:
+          type: ["string", "null"]
+        address:
+          type: ["string", "null"]
+        city:
+          type: string
+        state:
+          type: string
+        country:
+          type: string
+        rating:
+          type: ["number", "null"]
+        source:
+          type: string
+        website:
+          type: ["string", "null"]
+        painScore:
+          type: integer
+        status:
+          type: string
+        createdAt:
+          type: string
+        lastContacted:
+          type: ["string", "null"]
+      required:
+        - id
+        - name
+        - city
+        - country
+        - source
+        - painScore
+        - status
+        - createdAt
+
+    LeadsResponse:
+      type: object
+      properties:
+        leads:
+          type: array
+          items:
+            $ref: "#/components/schemas/Lead"
+        total:
+          type: integer
+      required:
+        - leads
+        - total
+
+    LeadStatusUpdate:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [new, contacted, replied, converted, optout]
+      required:
+        - status
+
+    BlacklistInput:
+      type: object
+      properties:
+        reason:
+          type: string
+      required:
+        - reason
+
+    Stats:
+      type: object
+      properties:
+        total:
+          type: integer
+        hotLeads:
+          type: integer
+        warmLeads:
+          type: integer
+        noWebsite:
+          type: integer
+        blacklisted:
+          type: integer
+        byStatus:
+          type: object
+          additionalProperties:
+            type: integer
+        recentActivity:
+          type: array
+          items:
+            $ref: "#/components/schemas/Lead"
+      required:
+        - total
+        - hotLeads
+        - warmLeads
+        - noWebsite
+        - blacklisted
+        - byStatus
+        - recentActivity
+
+    CityCount:
+      type: object
+      properties:
+        city:
+          type: string
+        country:
+          type: string
+        count:
+          type: integer
+      required:
+        - city
+        - country
+        - count
+
+    CountryCount:
+      type: object
+      properties:
+        country:
+          type: string
+        count:
+          type: integer
+        withPhone:
+          type: integer
+        noWebsite:
+          type: integer
+      required:
+        - country
+        - count
+        - withPhone
+        - noWebsite
+
+    ScrapeInput:
+      type: object
+      properties:
+        city:
+          type: string
+        country:
+          type: string
+        bbox:
+          type: ["string", "null"]
+      required:
+        - city
+        - country
+
+    ScrapeResult:
+      type: object
+      properties:
+        inserted:
+          type: integer
+        duplicates:
+          type: integer
+        total:
+          type: integer
+        city:
+          type: string
+      required:
+        - inserted
+        - duplicates
+        - total
+        - city

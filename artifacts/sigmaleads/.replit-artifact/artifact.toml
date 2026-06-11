@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Sigmaleads"
+version = "1.0.0"
+id = "artifacts/sigmaleads"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 22823
+
+[services.development]
+run = "pnpm --filter @workspace/sigmaleads run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/sigmaleads", "run", "build" ]
+publicDir = "artifacts/sigmaleads/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22823"
+BASE_PATH = "/"
