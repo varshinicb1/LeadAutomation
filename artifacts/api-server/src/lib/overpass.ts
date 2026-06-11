@@ -1,8 +1,10 @@
 import { logger } from "./logger";
 
 const OVERPASS_ENDPOINTS = [
-  "https://overpass-api.de/api/interpreter",
+  "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  "https://overpass.openstreetmap.fr/api/interpreter",
   "https://overpass.kumi.systems/api/interpreter",
+  "https://overpass-api.de/api/interpreter",
 ];
 
 const CITY_BBOXES: Record<string, string> = {
@@ -174,9 +176,13 @@ export async function scrapeCity(
     try {
       const resp = await fetch(endpoint, {
         method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          "User-Agent": "SigmaLeads/1.0 (lead-generation-tool)",
+          "Accept": "application/json, */*",
+        },
         body: `data=${encodeURIComponent(query)}`,
-        signal: AbortSignal.timeout(35_000),
+        signal: AbortSignal.timeout(45_000),
       });
 
       if (!resp.ok) {

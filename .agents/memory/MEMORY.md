@@ -1,0 +1,2 @@
+- [Overpass API endpoints](overpass-endpoints.md) — overpass-api.de is blocked from server env; use maps.mail.ru or overpass.openstreetmap.fr; always send User-Agent header
+- [Baileys esbuild externalization](baileys-external.md) — @whiskeysockets/baileys must be in esbuild external array or server crashes on startup with ERR_MODULE_NOT_FOUND

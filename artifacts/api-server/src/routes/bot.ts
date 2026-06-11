@@ -234,9 +234,7 @@ router.get("/bot/prospects", async (req, res) => {
           eq(leadsTable.country, "India"),
           isNotNull(leadsTable.phone),
           sql`${leadsTable.phone} != ''`,
-          or(isNotNull(leadsTable.website) ? sql`(${leadsTable.website} is null or ${leadsTable.website} = '')` : sql`true`,
-            sql`(${leadsTable.website} is null or ${leadsTable.website} = '')`
-          ),
+          sql`(${leadsTable.website} is null or ${leadsTable.website} = '')`,
           or(
             ...IOT_KEYWORDS.map((kw) =>
               ilike(leadsTable.name, `%${kw}%`)
